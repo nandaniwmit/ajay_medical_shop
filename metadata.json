@@ -1,0 +1,6 @@
+{
+  "name": "Ajay Medical Shop",
+  "description": "Your trusted medical store in Tekari, Bihar for genuine medicines, healthcare products, baby care, and surgical essentials with WhatsApp ordering support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
