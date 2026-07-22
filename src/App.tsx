@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { TabType } from './types';
 import { BUSINESS_INFO } from './data';
 import SEOManager from './components/SEOManager';
@@ -36,6 +36,113 @@ export default function App() {
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTitle, setLegalModalTitle] = useState('');
   const [legalModalContent, setLegalModalContent] = useState('');
+
+  // Global Tracking Engine Integration for SPA Views
+  const prevPageRef = useRef<string>('Home');
+
+  useEffect(() => {
+    const TRACKING_ENDPOINT = 'https://tools.cprajapati.com/tracker/track.php';
+    const urlParams = new URLSearchParams(window.location.search);
+    
+    const cid = urlParams.get('cid') || localStorage.getItem('wmit_active_cid');
+    if (urlParams.get('cid')) {
+      localStorage.setItem('wmit_active_cid', urlParams.get('cid') || '');
+    }
+    
+    if (!cid) return;
+
+    const visitorId = localStorage.getItem('wmit_visitor_id') || 'wmit_' + Math.random().toString(36).substring(2, 15);
+    localStorage.setItem('wmit_visitor_id', visitorId);
+
+    const sessionId = sessionStorage.getItem('wmit_session_id') || 'wmit_' + Math.random().toString(36).substring(2, 15);
+    sessionStorage.setItem('wmit_session_id', sessionId);
+
+    const getPageName = (tab: TabType) => {
+      if (tab && tab !== 'home') {
+        return tab.charAt(0).toUpperCase() + tab.slice(1);
+      }
+      const path = window.location.pathname;
+      const segment = path.replace(/\/$/, "").split("/").pop();
+      return segment ? segment.split('?')[0] : 'Home';
+    };
+
+    const currentPageName = getPageName(activeTab);
+
+    const sendInitPayload = (pageName: string) => {
+      const payload = {
+        cid: cid,
+        visitor_id: visitorId,
+        session_id: sessionId,
+        page_name: pageName,
+        referrer: document.referrer || '',
+        device: window.innerWidth < 768 ? 'Mobile' : 'Desktop',
+        browser: navigator.userAgent,
+        action: 'init'
+      };
+      fetch(TRACKING_ENDPOINT, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    };
+
+    const sendExitPayload = (pageName: string) => {
+      const payload = {
+        cid: cid,
+        session_id: sessionId,
+        page_name: pageName,
+        action: 'page_change'
+      };
+      if (navigator.sendBeacon) {
+        const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+        navigator.sendBeacon(TRACKING_ENDPOINT, blob);
+      } else {
+        fetch(TRACKING_ENDPOINT, {
+          method: 'POST',
+          mode: 'cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          keepalive: true
+        }).catch(() => {});
+      }
+    };
+
+    // If it's the initial load, send init payload
+    if (prevPageRef.current === currentPageName) {
+      sendInitPayload(currentPageName);
+    } else {
+      // If navigating tabs, send exit for previous page first, then send init for the new page
+      sendExitPayload(prevPageRef.current);
+      const timer = setTimeout(() => {
+        sendInitPayload(currentPageName);
+      }, 100);
+      prevPageRef.current = currentPageName;
+      return () => clearTimeout(timer);
+    }
+
+    const handleLocationChange = () => {
+      sendExitPayload(currentPageName);
+      setTimeout(() => {
+        sendInitPayload(currentPageName);
+      }, 100);
+    };
+
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('pagehide', () => sendExitPayload(currentPageName));
+    
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        sendExitPayload(currentPageName);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [activeTab]);
 
   // Synchronize dark class to HTML document tag
   useEffect(() => {
