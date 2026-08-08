@@ -118,14 +118,7 @@ export default function Footer({ setActiveTab, openModal }: FooterProps) {
           <div>
             <p className="text-slate-500">
               © {new Date().getFullYear()} {BUSINESS_INFO.name}. All Rights Reserved. Developed by{' '}
-              <a
-                href="https://main.webmakerit.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#0A8F6A] transition-colors font-semibold"
-              >
-                WMIT
-              </a>.
+              <a href="#" className="wmit-popup-trigger hover:text-white underline transition-colors" target="_blank" rel="noopener noreferrer">Developed by WMIT</a>.
             </p>
             <p className="text-slate-600 mt-1">
               Established {BUSINESS_INFO.establishedYear} • Serving Tekari & Alipur region, Gaya, Bihar.
