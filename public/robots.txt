@@ -1,0 +1,6 @@
+# User-agent configuration
+User-agent: *
+Allow: /
+
+# Sitemap Location
+Sitemap: https://ajay-medical-shop-ay57-ten.vercel.app/sitemap.xml
